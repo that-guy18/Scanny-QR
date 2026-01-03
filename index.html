@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ScannyQR</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 600px;
+            width: 100%;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #667eea;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        .tab {
+            flex: 1;
+            padding: 12px;
+            background: none;
+            border: none;
+            border-bottom: 3px solid transparent;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            color: #666;
+            transition: all 0.3s;
+        }
+
+        .tab.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+        }
+
+        .tab:hover {
+            color: #667eea;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 600;
+        }
+
+        input[type="text"],
+        input[type="number"] {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus,
+        input[type="number"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .size-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .size-group input {
+            flex: 1;
+        }
+
+        button.primary-btn {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        button.primary-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        button.primary-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        #qrcode {
+            margin-top: 30px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 200px;
+            padding: 20px;
+            background: #f9f9f9;
+            border-radius: 12px;
+        }
+
+        #qrcode img {
+            max-width: 100%;
+            height: auto;
+        }
+
+        .download-btn {
+            margin-top: 15px;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            display: none;
+        }
+
+        .error {
+            color: #f5576c;
+            font-size: 14px;
+            margin-top: 5px;
+        }
+
+        .upload-area {
+            border: 3px dashed #e0e0e0;
+            border-radius: 12px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: #f9f9f9;
+        }
+
+        .upload-area:hover {
+            border-color: #667eea;
+            background: #f0f4ff;
+        }
+
+        .upload-icon {
+            font-size: 48px;
+            margin-bottom: 10px;
+        }
+
+        #file-input {
+            display: none;
+        }
+
+        #preview-area {
+            margin-top: 20px;
+            display: none;
+        }
+
+        #preview-img {
+            max-width: 100%;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+
+        .result-box {
+            background: #f0f4ff;
+            padding: 20px;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+
+        .result-label {
+            font-weight: 600;
+            color: #667eea;
+            margin-bottom: 8px;
+        }
+
+        .result-data {
+            color: #333;
+            word-break: break-all;
+            font-size: 16px;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            color: #667eea;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔲 ScannyQR</h1>
+        <div class="subtitle">Your QR Buddy for all your needs!</div>
+        
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab('generate')">Generate</button>
+            <button class="tab" onclick="switchTab('decode')">Decode</button>
+        </div>
+
+        <!-- Generate Tab -->
+        <div id="generate-tab" class="tab-content active">
+            <div class="input-group">
+                <label for="text-input">Enter Text or URL:</label>
+                <input type="text" id="text-input" placeholder="https://youtube.com">
+            </div>
+
+            <div class="size-group">
+                <div class="input-group">
+                    <label for="size-input">Size (px):</label>
+                    <input type="number" id="size-input" value="256" min="128" max="512">
+                </div>
+            </div>
+
+            <button class="primary-btn" id="generate-btn" onclick="generateQR()">Generate QR Code</button>
+            <div class="loading" id="generate-loading">Generating...</div>
+            <div class="error" id="generate-error" style="display: none;"></div>
+            
+            <div id="qrcode"></div>
+            
+            <button class="primary-btn download-btn" id="download-btn" onclick="downloadQR()">Download QR Code</button>
+        </div>
+
+        <!-- Decode Tab -->
+        <div id="decode-tab" class="tab-content">
+            <div class="upload-area" id="upload-area" onclick="document.getElementById('file-input').click()">
+                <div class="upload-icon">📷</div>
+                <p style="color: #666; font-size: 16px; margin-bottom: 5px;">Click to upload</p>
+                <p style="color: #999; font-size: 14px;">PNG, JPG, or any image with QR code</p>
+            </div>
+            <input type="file" id="file-input" accept="image/*" onchange="handleFileSelect(event)">
+            
+            <div class="loading" id="decode-loading">Decoding...</div>
+            <div class="error" id="decode-error" style="display: none;"></div>
+            
+            <div id="preview-area">
+                <img id="preview-img" alt="QR Code Preview">
+                <div class="result-box">
+                    <div class="result-label">Decoded Data:</div>
+                    <div class="result-data" id="decoded-data">No data decoded yet</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentQRImage = null;
+
+        function switchTab(tab) {
+            const tabs = document.querySelectorAll('.tab');
+            const contents = document.querySelectorAll('.tab-content');
+            
+            tabs.forEach(t => t.classList.remove('active'));
+            contents.forEach(c => c.classList.remove('active'));
+            
+            if (tab === 'generate') {
+                tabs[0].classList.add('active');
+                document.getElementById('generate-tab').classList.add('active');
+            } else {
+                tabs[1].classList.add('active');
+                document.getElementById('decode-tab').classList.add('active');
+            }
+        }
+
+        async function generateQR() {
+            const text = document.getElementById('text-input').value.trim();
+            const size = parseInt(document.getElementById('size-input').value);
+            const qrcodeDiv = document.getElementById('qrcode');
+            const errorDiv = document.getElementById('generate-error');
+            const loadingDiv = document.getElementById('generate-loading');
+            const downloadBtn = document.getElementById('download-btn');
+            const generateBtn = document.getElementById('generate-btn');
+
+            if (!text) {
+                errorDiv.textContent = 'Please enter some text';
+                errorDiv.style.display = 'block';
+                return;
+            }
+
+            errorDiv.style.display = 'none';
+            qrcodeDiv.innerHTML = '';
+            downloadBtn.style.display = 'none';
+            loadingDiv.style.display = 'block';
+            generateBtn.disabled = true;
+
+            try {
+                const response = await fetch('/generate', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ text, size })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    currentQRImage = data.image;
+                    const img = document.createElement('img');
+                    img.src = data.image;
+                    qrcodeDiv.appendChild(img);
+                    downloadBtn.style.display = 'block';
+                } else {
+                    errorDiv.textContent = data.error || 'Failed to generate QR code';
+                    errorDiv.style.display = 'block';
+                }
+            } catch (error) {
+                errorDiv.textContent = 'Error: ' + error.message;
+                errorDiv.style.display = 'block';
+            } finally {
+                loadingDiv.style.display = 'none';
+                generateBtn.disabled = false;
+            }
+        }
+
+        function downloadQR() {
+            if (currentQRImage) {
+                const link = document.createElement('a');
+                link.download = 'qrcode.png';
+                link.href = currentQRImage;
+                link.click();
+            }
+        }
+
+        document.getElementById('text-input').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                generateQR();
+            }
+        });
+
+        function handleFileSelect(event) {
+            const file = event.target.files[0];
+            if (file) {
+                handleFile(file);
+            }
+        }
+
+        async function handleFile(file) {
+            if (!file.type.startsWith('image/')) {
+                alert('Please upload an image file');
+                return;
+            }
+
+            const previewImg = document.getElementById('preview-img');
+            const previewArea = document.getElementById('preview-area');
+            const loadingDiv = document.getElementById('decode-loading');
+            const errorDiv = document.getElementById('decode-error');
+            const decodedDataEl = document.getElementById('decoded-data');
+
+            // Show preview
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                previewImg.src = e.target.result;
+                previewArea.style.display = 'block';
+            };
+            reader.readAsDataURL(file);
+
+            // Decode QR code
+            errorDiv.style.display = 'none';
+            loadingDiv.style.display = 'block';
+            decodedDataEl.textContent = 'Decoding...';
+
+            try {
+                const formData = new FormData();
+                formData.append('image', file);
+
+                const response = await fetch('/decode', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (data.success && data.results.length > 0) {
+                    decodedDataEl.textContent = data.results[0].data;
+                    decodedDataEl.style.color = '#333';
+                } else {
+                    decodedDataEl.textContent = data.message || 'No QR code found in the image';
+                    decodedDataEl.style.color = '#f5576c';
+                }
+            } catch (error) {
+                errorDiv.textContent = 'Error: ' + error.message;
+                errorDiv.style.display = 'block';
+                decodedDataEl.textContent = 'Failed to decode';
+                decodedDataEl.style.color = '#f5576c';
+            } finally {
+                loadingDiv.style.display = 'none';
+            }
+        }
+    </script>
+</body>
+</html>
